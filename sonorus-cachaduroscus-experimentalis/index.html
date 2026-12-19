@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sonorus Cachaduroscus Experimentalis — sala</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,300;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="sala.css">
+</head>
+<body>
+
+<!-- ============ UMBRAL (antes de entrar) ============ -->
+<main id="umbral" class="screen">
+  <div class="umbral-box">
+    <a class="kicker" href="/">ADA GOMIZ</a>
+    <h1 id="titulo">Sonorus Cachaduroscus Experimentalis</h1>
+    <p class="poetic" id="subtitulo">sala de escucha y creación sonora</p>
+
+    <div class="umbral-grid">
+      <div class="preview">
+        <video id="preview-video" autoplay muted playsinline></video>
+        <div class="preview-empty" id="preview-empty">sin cámara</div>
+        <div class="meter"><span id="preview-meter"></span></div>
+      </div>
+
+      <form id="join-form" class="join-form" autocomplete="on">
+        <label class="lbl">tu nombre
+          <input id="name" name="name" maxlength="60" required placeholder="cómo querés aparecer">
+        </label>
+
+        <label class="lbl admin-only">contraseña de admin
+          <input id="password" type="password" autocomplete="current-password">
+        </label>
+
+        <label class="lbl">micrófono / interfaz
+          <select id="pre-mic"></select>
+        </label>
+        <label class="lbl">cámara
+          <select id="pre-cam"></select>
+        </label>
+
+        <div class="row">
+          <label class="check"><input type="checkbox" id="pre-cam-on" checked> entrar con cámara</label>
+          <label class="check"><input type="checkbox" id="pre-mic-on" checked> entrar con micrófono</label>
+        </div>
+        <p class="hint">La anfitriona elige el modo de audio de la sala. En modo música / jam usá auriculares.</p>
+
+        <button class="btn primary" id="join-btn" type="submit">pedir entrada</button>
+        <p class="err" id="join-err" role="alert"></p>
+        <a class="foro-link" href="foro/">→ foro / aula del taller</a>
+      </form>
+    </div>
+  </div>
+</main>
+
+<!-- ============ ESPERA ============ -->
+<main id="espera" class="screen hidden">
+  <div class="espera-box">
+    <div class="pulse"></div>
+    <p class="poetic big">esperando que se abra la puerta…</p>
+    <p class="hint">La anfitriona ya sabe que estás acá. No cierres esta pestaña.</p>
+    <button class="btn ghost" id="cancel-wait">cancelar</button>
+  </div>
+</main>
+
+<!-- ============ FIN ============ -->
+<main id="fin" class="screen hidden">
+  <div class="espera-box">
+    <p class="poetic big" id="fin-msg">saliste de la sala</p>
+    <button class="btn primary" id="rejoin">volver a entrar</button>
+    <a class="foro-link" href="foro/">→ ir al foro</a>
+  </div>
+</main>
+
+<!-- ============ SALA ============ -->
+<div id="sala" class="hidden">
+  <header class="topbar">
+    <div class="tb-left">
+      <span class="kicker">SONORUS · CACHADUROSCUS</span>
+      <span class="mode-badge" id="mode-badge">voz</span>
+      <span class="badge-forced hidden" id="forced-badge">vista fijada</span>
+    </div>
+    <div class="tb-center">
+      <div class="seg small" id="layout-seg" role="group" aria-label="Vista">
+        <button data-layout="grilla" class="on" title="Todas las personas">grilla</button>
+        <button data-layout="orador" title="Solo quien está hablando">quien habla</button>
+        <button data-layout="hablan" title="Todas las personas que están hablando en este momento">quienes hablan</button>
+      </div>
+    </div>
+    <div class="tb-right">
+      <label class="tb-n" id="ns-wrap" title="Supresión de ruido (modo voz)">ruido
+        <select id="ns">
+          <option value="estandar">estándar</option>
+          <option value="puerta">+ puerta de ruido</option>
+          <option value="apagada">sin supresión</option>
+        </select>
+      </label>
+      <label class="tb-n" title="Si la conexión no da, bajá el video">video
+        <select id="vq">
+          <option value="normal">normal</option>
+          <option value="liviano">liviano</option>
+          <option value="audio">solo audio</option>
+        </select>
+      </label>
+      <a class="tb-link" href="foro/" target="_blank" rel="noopener">foro ↗</a>
+      <button class="icon-btn" id="toggle-panel" title="Chat" aria-label="Abrir panel">
+        <svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg><i class="dot hidden" id="chat-dot"></i>
+      </button>
+      <button class="btn ghost small danger" id="btn-leave">salir</button>
+    </div>
+  </header>
+
+  <section class="stage" id="stage">
+    <iframe id="vdo" title="sala de audio y video"
+      allow="autoplay; camera; microphone; fullscreen; display-capture; speaker-selection; clipboard-write"
+      allowtransparency="true"></iframe>
+    <div class="reconnect hidden" id="reconnect"><div class="pulse"></div><p class="poetic">ajustando la sala…</p></div>
+  </section>
+
+  <aside class="panel" id="panel">
+    <nav class="tabs">
+      <button data-tab="chat" class="on">chat</button>
+      <button data-tab="admin" class="admin-only">sala <span class="lobby-badge hidden" id="lobby-badge">0</span></button>
+    </nav>
+
+    <div class="tab-body" data-body="chat">
+      <div class="chat-list" id="chat-list"></div>
+      <form class="chat-form" id="chat-form">
+        <label class="icon-btn attach" title="Adjuntar archivo">
+          <input type="file" id="chat-file" hidden>
+          <svg viewBox="0 0 24 24"><path d="M16.5 6.5l-7.8 7.8a2 2 0 002.8 2.8l7.8-7.8a4 4 0 00-5.7-5.7L5.8 11.4a6 6 0 008.5 8.5L20 14.2"/></svg>
+        </label>
+        <div class="chat-input-wrap">
+          <div class="chat-file-chip hidden" id="chat-file-chip"></div>
+          <textarea id="chat-input" rows="1" placeholder="escribir, pegar un link…"></textarea>
+        </div>
+        <button class="btn primary small" type="submit">enviar</button>
+      </form>
+    </div>
+
+    <div class="tab-body hidden admin-only" data-body="admin">
+      <section class="adm-block">
+        <h3>sala de espera</h3>
+        <ul class="lobby" id="lobby"><li class="hint">nadie esperando</li></ul>
+        <button class="btn ghost small" id="lobby-all">aceptar a todas las personas</button>
+      </section>
+      <section class="adm-block">
+        <h3>en la sala</h3>
+        <ul class="lobby" id="inside"><li class="hint">todavía nadie</li></ul>
+        <p class="hint">“Sacar” la expulsa y le cierra la puerta. Para silenciar a alguien al instante, usá los botones de su recuadro en la sala de control.</p>
+      </section>
+      <section class="adm-block">
+        <h3>sonido</h3>
+        <label class="lbl">modo de audio de la sala
+          <select data-set="audioMode"><option value="voz">voz</option><option value="musica">música / jam (estéreo, sin procesamiento)</option></select>
+        </label>
+        <label class="lbl">calidad en modo música
+          <select data-set="musBitrate">
+            <option value="128">128 kbps</option><option value="192">192 kbps</option>
+            <option value="256">256 kbps</option><option value="320">320 kbps</option>
+          </select>
+        </label>
+        <p class="hint">Al cambiar el modo, todas las personas se reconectan unos segundos.</p>
+      </section>
+      <section class="adm-block">
+        <h3>configuración global</h3>
+        <label class="lbl">vista para todas las personas
+          <select data-set="layout">
+            <option value="">libre (cada quien elige)</option>
+            <option value="grilla">grilla</option>
+            <option value="orador">quien habla</option>
+            <option value="hablan">quienes hablan</option>
+            <option value="anfitriona">solo la anfitriona</option>
+          </select>
+        </label>
+        <label class="toggle"><input type="checkbox" data-set="lobby"><span>sala de espera activa</span></label>
+        <label class="toggle"><input type="checkbox" data-set="locked"><span>cerrar la sala (nadie más entra)</span></label>
+        <label class="toggle"><input type="checkbox" data-set="allowCamera"><span>invitados pueden usar cámara</span></label>
+        <label class="toggle"><input type="checkbox" data-set="allowChatFiles"><span>invitados pueden subir archivos</span></label>
+      </section>
+      <section class="adm-block">
+        <h3>chat</h3>
+        <button class="btn ghost small danger" id="chat-clear">borrar todo el chat</button>
+      </section>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast" role="status"></div>
+</div>
+
+<script type="module" src="sala.js"></script>
+</body>
+</html>

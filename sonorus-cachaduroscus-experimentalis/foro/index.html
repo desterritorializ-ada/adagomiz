@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foro — Sonorus Cachaduroscus Experimentalis</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,300;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../sala.css">
+<link rel="stylesheet" href="foro.css">
+</head>
+<body class="foro">
+
+<header class="foro-top">
+  <a class="kicker" href="/">ADA GOMIZ</a>
+  <a class="kicker" href="../">← sala</a>
+  <div class="foro-user hidden" id="user-box">
+    <button class="link-btn" id="edit-name" title="Cambiar mi nombre"></button>
+    <button class="link-btn" id="logout">salir</button>
+  </div>
+</header>
+
+<main class="foro-main">
+  <h1>Sonorus Cachaduroscus Experimentalis</h1>
+  <p class="poetic">foro · aula · archivo compartido</p>
+
+  <!-- login -->
+  <section id="login" class="card hidden">
+    <form id="login-form">
+      <label class="lbl">tu mail
+        <input type="email" id="email" required autocomplete="email" placeholder="el mail con el que te inscribiste">
+      </label>
+      <button class="btn primary">recibir enlace de acceso</button>
+      <p class="hint" id="login-msg">Te mandamos un enlace al mail: lo abrís y quedás adentro, sin contraseña.</p>
+    </form>
+  </section>
+
+  <section id="no-access" class="card hidden">
+    <p class="poetic big">este mail todavía no está habilitado</p>
+    <p class="hint">Pedile a Ada que te agregue a la lista del taller y volvé a entrar.</p>
+  </section>
+
+  <!-- foro -->
+  <section id="foro" class="hidden">
+    <nav class="cats" id="cats"></nav>
+
+    <details class="card new-post" id="new-post">
+      <summary>nueva publicación</summary>
+      <form id="post-form">
+        <div class="row2">
+          <label class="lbl">categoría <select id="p-cat"></select></label>
+          <label class="lbl grow">título <input id="p-title" maxlength="200" required></label>
+        </div>
+        <label class="lbl">texto
+          <textarea id="p-body" rows="5" placeholder="escribí, pegá links de YouTube, SoundCloud, Bandcamp, Drive…"></textarea>
+        </label>
+        <div class="attach-row">
+          <label class="btn ghost small">adjuntar imágenes, audios, videos, archivos
+            <input type="file" id="p-files" multiple hidden>
+          </label>
+          <ul class="att-list" id="p-att"></ul>
+        </div>
+        <label class="check admin-only"><input type="checkbox" id="p-pin"> fijar arriba</label>
+        <button class="btn primary" id="p-submit">publicar</button>
+        <p class="err" id="p-err"></p>
+      </form>
+    </details>
+
+    <div id="posts" class="posts"></div>
+    <button class="btn ghost small" id="more">ver más</button>
+
+    <details class="card admin-only" id="members-box">
+      <summary>personas habilitadas</summary>
+      <form id="members-form">
+        <label class="lbl">agregar mails (uno por línea o separados por coma)
+          <textarea id="m-emails" rows="3"></textarea>
+        </label>
+        <label class="check"><input type="checkbox" id="m-admin"> con permisos de admin</label>
+        <button class="btn primary small">agregar</button>
+      </form>
+      <ul class="members" id="members"></ul>
+    </details>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="foro.js"></script>
+</body>
+</html>
