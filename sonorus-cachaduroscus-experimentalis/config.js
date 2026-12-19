@@ -5,8 +5,8 @@
 //  las contraseñas de la sala.
 // ============================================================
 export const CONFIG = {
-  SUPABASE_URL: "https://TU-PROYECTO.supabase.co",
-  SUPABASE_ANON_KEY: "TU-ANON-KEY",
+  SUPABASE_URL: "https://tqojqvhmeqxfzeygyoxl.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_k06l1xcF378XUcMhyhlG8A_yVSZekMR",
   TITULO: "Sonorus Cachaduroscus Experimentalis",
   SUBTITULO: "sala de escucha y creación sonora",
 };
