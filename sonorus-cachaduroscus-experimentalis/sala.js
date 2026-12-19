@@ -3,10 +3,18 @@
 // ============================================================
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 import { CONFIG } from "./config.js";
+import { setupApp, enterFullscreen, exitFullscreen, isFullscreen, isStandalone } from "./app.js";
 
 const API = `${CONFIG.SUPABASE_URL}/functions/v1/sala`;
 const supa = createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
-const IS_ADMIN = new URLSearchParams(location.search).has("admin");
+// El modo anfitriona se recuerda en este dispositivo (así funciona también desde la app instalada)
+const IS_ADMIN = (() => {
+  const q = new URLSearchParams(location.search);
+  try {
+    if (q.has("admin")) localStorage.setItem("sce:admin", "1");
+    return q.has("admin") || localStorage.getItem("sce:admin") === "1";
+  } catch { return q.has("admin"); }
+})();
 const THEME_URL = new URL("vdo-tema.css", location.href).href;
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -29,9 +37,7 @@ const state = {
 };
 
 if (IS_ADMIN) document.body.classList.add("is-admin");
-$("#titulo").textContent = CONFIG.TITULO;
-$("#subtitulo").textContent = CONFIG.SUBTITULO;
-document.title = CONFIG.TITULO + " — sala";
+document.title = (CONFIG.TITULO || "Sonorus Cachaduroscus Experimentalis") + " — sala";
 
 // ---------------- utilidades ----------------
 
@@ -372,24 +378,17 @@ function initRoomControls() {
   }));
   $("#panel-close").addEventListener("click", () => $("#sala").classList.add("panel-closed"));
 
-  // pantalla completa: la del navegador si existe; si no (iPhone), modo inmersivo
+  // pantalla completa: la del navegador (Android, iPad, computadora);
+  // en iPhone, donde no existe, oculta la barra y el chat (y si no está instalada, explica cómo instalarla)
   const setImmersive = (on) => { $("#sala").classList.toggle("inmersivo", on); $("#exit-full").classList.toggle("hidden", !on); };
   $("#btn-full").addEventListener("click", async () => {
-    const el = document.documentElement;
-    if (el.requestFullscreen && !document.fullscreenElement) {
-      try {
-        await el.requestFullscreen({ navigationUI: "hide" });
-        setImmersive(true);
-        return;
-      } catch { /* sigue con el modo inmersivo */ }
-    }
+    if (await enterFullscreen()) { setImmersive(true); return; }
     setImmersive(true);
+    if (!isStandalone()) toast("Para quitar del todo la barra del navegador en iPhone, instalá la app: Compartir → Agregar a inicio.", 7000);
   });
-  $("#exit-full").addEventListener("click", () => {
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    setImmersive(false);
-  });
-  document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) setImmersive(false); });
+  $("#exit-full").addEventListener("click", () => { if (isFullscreen()) exitFullscreen(); setImmersive(false); });
+  ["fullscreenchange", "webkitfullscreenchange"].forEach((ev) =>
+    document.addEventListener(ev, () => { if (!isFullscreen()) setImmersive(false); }));
   $("#toggle-panel").addEventListener("click", () => {
     $("#sala").classList.toggle("panel-closed");
     if (!$("#sala").classList.contains("panel-closed")) $("#chat-dot").classList.add("hidden");
@@ -580,6 +579,13 @@ function initChat() {
 }
 
 // ---------------- inicio ----------------
+
+setupApp({ installButtons: [$("#u-install")], fullscreenButtons: [$("#u-full")] });
+$("#leave-admin")?.addEventListener("click", (e) => {
+  e.preventDefault();
+  try { localStorage.removeItem("sce:admin"); } catch { /* */ }
+  location.href = "./";
+});
 
 initUmbral();
 initRoomControls();

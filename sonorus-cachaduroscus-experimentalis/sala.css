@@ -339,3 +339,26 @@ fieldset.seg input:checked + span, .seg button.on { background: rgba(192, 53, 12
   .mode-badge { display: none; }
 }
 .msg.host .msg-head span { color: var(--tq-light); }
+
+/* ---------- app instalable / cabecera del taller ---------- */
+.screen { padding-top: max(32px, env(safe-area-inset-top)); }
+.umbral-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.app-btns { display: flex; gap: 8px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; background: transparent; border: 1px solid var(--line-2); color: var(--tq-pale);
+  border-radius: 999px; padding: 8px 13px; font: 400 9.5px/1 var(--sans); letter-spacing: .2em; text-transform: uppercase; cursor: pointer; }
+.pill svg { width: 14px; height: 14px; }
+.pill:hover, .pill.on { border-color: var(--gold); color: var(--gold); }
+.umbral-head { display: flex; align-items: center; gap: clamp(16px, 3vw, 28px); margin: 22px 0 20px; }
+.umbral-box .umbral-head h1, .foro-main .umbral-head h1 { margin: 0 0 8px; font: 200 clamp(28px, 4.4vw, 44px)/1.05 var(--sans); color: var(--tq-foam); }
+.umbral-box .umbral-head .poetic, .foro-main .umbral-head .poetic { margin: 0; font-size: 19px; }
+.criatura { width: clamp(84px, 14vw, 160px); height: auto; flex: none; filter: drop-shadow(0 0 28px rgba(192, 53, 122, .35)); }
+.about { max-width: 70ch; margin: 0 0 34px; font: 300 15px/1.7 var(--sans); color: var(--text-main); }
+.about p { margin: 0 0 12px; }
+.dlg .steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.5; }
+.dlg .steps b { font-weight: 400; color: var(--gold); }
+@media (max-width: 860px) {
+  .pill-lbl { display: none; }
+  .about { font-size: 14px; }
+}
+.screen { align-items: flex-start; }
+.screen > div { margin: auto; }

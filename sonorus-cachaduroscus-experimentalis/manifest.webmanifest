@@ -1,0 +1,23 @@
+{
+  "id": "/sonorus-cachaduroscus-experimentalis/",
+  "name": "Sonorus Cachaduroscus Experimentalis",
+  "short_name": "Sonorus",
+  "description": "Taller de creación sonora pa' to' el mundo — sala y foro.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#150d2e",
+  "theme_color": "#150d2e",
+  "categories": ["education", "music"],
+  "icons": [
+    { "src": "app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "app/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Foro", "url": "./foro/", "icons": [{ "src": "app/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

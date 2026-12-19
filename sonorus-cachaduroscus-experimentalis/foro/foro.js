@@ -3,6 +3,7 @@
 // ============================================================
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 import { CONFIG } from "../config.js";
+import { setupApp } from "../app.js";
 
 const supa = createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
 const CATEGORIAS = ["conversación", "consignas", "materiales", "escuchas", "registros", "links"];
@@ -312,4 +313,5 @@ $("#members").addEventListener("click", async (e) => {
   loadMembers();
 });
 
+setupApp({ installButtons: [$("#f-install")], fullscreenButtons: [$("#f-full")] });
 boot();

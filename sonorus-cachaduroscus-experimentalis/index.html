@@ -8,15 +8,38 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,300;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="sala.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#150d2e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sonorus">
+<link rel="apple-touch-icon" href="app/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="app/favicon-32.png">
 </head>
 <body>
 
 <!-- ============ UMBRAL (antes de entrar) ============ -->
 <main id="umbral" class="screen">
   <div class="umbral-box">
-    <a class="kicker" href="/">ADA GOMIZ</a>
-    <h1 id="titulo">Sonorus Cachaduroscus Experimentalis</h1>
-    <p class="poetic" id="subtitulo">sala de escucha y creación sonora</p>
+    <div class="umbral-top">
+      <a class="kicker" href="/">ADA GOMIZ</a>
+      <div class="app-btns">
+        <button class="pill" id="u-install" type="button">＋ instalar app</button>
+        <button class="pill" id="u-full" type="button"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg> <span class="pill-lbl">pantalla completa</span></button>
+      </div>
+    </div>
+    <header class="umbral-head">
+      <img class="criatura" src="app/criatura.png" alt="" width="160" height="160">
+      <div>
+        <h1 id="titulo">Sonorus Cachaduroscus Experimentalis</h1>
+        <p class="poetic" id="subtitulo">Taller de creación sonora pa' to' el mundo.</p>
+      </div>
+    </header>
+    <div class="about">
+      <p>Sonorus Cachaduroscus Experimentalis es un espacio de creación sonora abierto a todo el mundo. El objetivo es crear una obra sonora: dar vida a nuestras propias criaturas ruidosas, antiguas y modernas — nuestros propios monstruos musicales.</p>
+      <p>Partimos de la escucha para atender los sonidos que nos habitan (en sueños, en la casa, en el cuerpo, en el entorno, en los objetos cotidianos) y exploramos sus cualidades — timbre, textura, intensidad — y sus poéticas posibles: ¿qué recuerdos despiertan?, ¿a qué mundos nos conectan?, ¿cómo ensamblamos estos sonidos para organizarlos en el tiempo y componer una pieza?</p>
+    </div>
 
     <div class="umbral-grid">
       <div class="preview">
@@ -50,6 +73,7 @@
         <button class="btn primary" id="join-btn" type="submit">pedir entrada</button>
         <p class="err" id="join-err" role="alert"></p>
         <a class="foro-link" href="foro/">→ foro / aula del taller</a>
+        <a class="foro-link admin-only" href="./" id="leave-admin">→ entrar como invitada</a>
       </form>
     </div>
   </div>

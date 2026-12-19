@@ -54,3 +54,8 @@ details.card[open] > summary { margin-bottom: 18px; }
 .members li { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r); font-size: 13px; }
 .members li em { font-style: normal; color: var(--gold); font-size: 10px; letter-spacing: .2em; text-transform: uppercase; margin-left: 8px; }
 .toast { bottom: 24px; }
+.foro-top { padding-top: max(18px, env(safe-area-inset-top)); flex-wrap: wrap; }
+.foro-top .app-btns { margin-left: auto; }
+.foro-user { margin-left: 0; }
+.foro-main .umbral-head { margin: 0; }
+.foro-main .criatura { width: clamp(72px, 11vw, 110px); }

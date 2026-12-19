@@ -9,12 +9,24 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,300;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../sala.css">
 <link rel="stylesheet" href="foro.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#150d2e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sonorus">
+<link rel="apple-touch-icon" href="../app/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="../app/favicon-32.png">
 </head>
 <body class="foro">
 
 <header class="foro-top">
   <a class="kicker" href="/">ADA GOMIZ</a>
   <a class="kicker" href="../">← sala</a>
+  <div class="app-btns">
+    <button class="pill" id="f-install" type="button">＋ instalar app</button>
+    <button class="pill" id="f-full" type="button" aria-label="Pantalla completa"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </div>
   <div class="foro-user hidden" id="user-box">
     <button class="link-btn" id="edit-name" title="Cambiar mi nombre"></button>
     <button class="link-btn" id="logout">salir</button>
@@ -22,8 +34,13 @@
 </header>
 
 <main class="foro-main">
-  <h1>Sonorus Cachaduroscus Experimentalis</h1>
-  <p class="poetic">foro · aula · archivo compartido</p>
+  <header class="umbral-head">
+    <img class="criatura" src="../app/criatura.png" alt="" width="110" height="110">
+    <div>
+      <h1>Sonorus Cachaduroscus Experimentalis</h1>
+      <p class="poetic">foro · aula · archivo compartido</p>
+    </div>
+  </header>
 
   <!-- login -->
   <section id="login" class="card hidden">
