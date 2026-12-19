@@ -21,6 +21,7 @@ const state = {
   vdo: null, settings: null,
   micId: store.get("micId", ""), camId: store.get("camId", ""), micLabel: "", camLabel: "",
   micOn: true, camOn: true,
+  adminView: store.get("adminView", "sala"),
   ns: store.get("ns", "estandar"), vq: store.get("vq", "normal"), layout: store.get("layout", "grilla"),
   lastUrl: "", inRoom: false,
   chatLast: 0, chatIds: new Set(), pendingFile: null, lobbySeen: new Set(),
@@ -60,6 +61,8 @@ function toast(msg, ms = 3800) {
 }
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const linkify = (s) => esc(s).replace(/\bhttps?:\/\/[^\s<]+[^\s<.,;:!?)\]'"]/g, (u) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
+const MOBILE_Q = matchMedia("(max-width: 860px), (max-height: 540px) and (pointer: coarse)");
+const isMobile = () => MOBILE_Q.matches;
 function show(id) { for (const s of ["umbral", "espera", "fin", "sala"]) $("#" + s).classList.toggle("hidden", s !== id); }
 function every(name, ms, fn) { clearInterval(state.timers[name]); fn(); state.timers[name] = setInterval(fn, ms); }
 function stopTimers() { Object.values(state.timers).forEach(clearInterval); state.timers = {}; }
@@ -152,9 +155,12 @@ async function onJoin(e) {
   store.set("name", state.name);
   state.micOn = $("#pre-mic-on").checked;
   state.camOn = $("#pre-cam-on").checked;
-  // VDO.Ninja busca los dispositivos por nombre
-  state.micLabel = ($("#pre-mic").selectedOptions[0]?.text || "").replace(/,/g, " ");
-  state.camLabel = ($("#pre-cam").selectedOptions[0]?.text || "").replace(/,/g, " ");
+  // VDO.Ninja busca los dispositivos por nombre. En celulares los nombres cambian
+  // según el navegador, así que ahí dejamos que use la cámara y el micrófono por defecto.
+  const mobile = matchMedia("(pointer: coarse)").matches;
+  const label = (sel) => { const o = $(sel).selectedOptions[0]; return o && o.value && !mobile ? o.text.replace(/,/g, " ") : ""; };
+  state.micLabel = label("#pre-mic");
+  state.camLabel = label("#pre-cam");
   const btn = $("#join-btn");
   btn.disabled = true; $("#join-err").textContent = "";
   try {
@@ -205,9 +211,10 @@ function enterRoom(r) {
   state.settings = r.settings;
   state.inRoom = true;
   show("sala");
-  if (window.innerWidth < 860) $("#sala").classList.add("panel-closed");
+  if (isMobile()) $("#sala").classList.add("panel-closed");
   applySettingsUI();
-  applyIframe(true);
+  // darle un instante al navegador para soltar la cámara de la vista previa (en celulares tarda)
+  setTimeout(() => applyIframe(true), 900);
   every("chat", 2500, pollChat);
   if (IS_ADMIN) every("lobby", 3000, pollLobby);
   else every("status", 5000, pollStatus);
@@ -231,9 +238,11 @@ function buildUrl() {
   const parts = [];
   const add = (k, val) => parts.push(val === undefined ? k : `${k}=${encodeURIComponent(val)}`);
 
-  if (IS_ADMIN) add("director", v.room); else add("room", v.room);
+  const asDirector = IS_ADMIN && state.adminView === "control";
+  if (asDirector) add("director", v.room); else add("room", v.room);
   add("password", v.roomPassword);
   add("label", state.name);
+  if (IS_ADMIN) add("push", hostStreamId());
   add("darkmode"); add("transparent"); add("hideheader"); add("ln", "es");
   add("css", THEME_URL);
   add("iframetarget", location.origin);
@@ -241,9 +250,10 @@ function buildUrl() {
   add("nofileshare");
   add("sss", "1");           // audio de pantalla compartida en estéreo y alta calidad
 
-  if (!IS_ADMIN) {
-    add("webcam"); add("ssb"); add("autostart"); add("hands");
-    const camAllowed = s.allowCamera && state.vq !== "audio";
+  if (!asDirector) {
+    add("webcam"); add("ssb"); add("autostart");
+    if (!IS_ADMIN) add("hands");
+    const camAllowed = (IS_ADMIN || s.allowCamera) && state.vq !== "audio";
     add("vd", state.camOn && camAllowed ? (state.camLabel || "1") : "0");
     add("ad", state.micLabel || "1");
     if (!state.micOn) add("mute");
@@ -261,16 +271,20 @@ function buildUrl() {
 
   // video
   if (state.vq === "liviano") { add("quality", "2"); add("maxvideobitrate", "350"); }
-  if (state.vq === "audio") add("novideo");
-
   // vista
-  if (!IS_ADMIN) {
-    const layout = s.layout || state.layout;
+  if (!asDirector) {
+    const layout = IS_ADMIN ? state.layout : (s.layout || state.layout);
+    if (state.vq === "audio") add("novideo");
+    else if (layout === "anfitriona" && !IS_ADMIN) add("showonly", hostStreamId());  // se sigue escuchando a todas
     if (layout === "orador") add("activespeaker", "1");
     if (layout === "hablan") add("activespeaker", "2");
-    if (layout === "anfitriona") add("broadcast");
-  }
+  } else if (state.vq === "audio") add("novideo");
   return v.host + (v.host.includes("?") ? "&" : "?") + parts.join("&");
+}
+
+// identificador fijo del video de la anfitriona (para la vista "solo la anfitriona")
+function hostStreamId() {
+  return (state.vdo.room.replace(/\W/g, "") + "_anfitriona").slice(-48);
 }
 
 function applyIframe(first = false) {
@@ -295,8 +309,13 @@ function applySettingsUI() {
   const forced = !!s.layout;
   $("#forced-badge").classList.toggle("hidden", !forced);
   $("#forced-badge").textContent = s.layout === "anfitriona" ? "solo la anfitriona" : "vista fijada";
-  $("#layout-seg").classList.toggle("locked", forced || IS_ADMIN);
-  const shown = s.layout && s.layout !== "anfitriona" ? s.layout : state.layout;
+  const control = IS_ADMIN && state.adminView === "control";
+  $("#layout-seg").classList.toggle("locked", (forced && !IS_ADMIN) || control);
+  const shown = !IS_ADMIN && s.layout && s.layout !== "anfitriona" ? s.layout : state.layout;
+  if (IS_ADMIN) {
+    $$("#view-seg button").forEach((b) => b.classList.toggle("on", b.dataset.view === state.adminView));
+    $("#forced-badge").classList.add("hidden");
+  }
   $$("#layout-seg button").forEach((b) => b.classList.toggle("on", b.dataset.layout === shown));
   $(".attach").style.opacity = s.allowChatFiles || IS_ADMIN ? "" : ".35";
   if (IS_ADMIN) fillAdminSettings();
@@ -321,17 +340,56 @@ async function pollStatus() {
 
 function initRoomControls() {
   $$("#layout-seg button").forEach((b) => b.addEventListener("click", () => {
-    if (IS_ADMIN) return toast("Desde la sala de control ves a todas las personas. La vista de los invitados se elige en la pestaña “sala”.");
-    if (state.settings.layout) return toast("La anfitriona fijó la vista para todas las personas");
+    if (IS_ADMIN && state.adminView === "control") return toast("En la sala de control ves a todas las personas. Pasá a “sala” para elegir cómo verlas.");
+    if (!IS_ADMIN && state.settings.layout) return toast("La anfitriona fijó la vista para todas las personas");
     state.layout = b.dataset.layout; store.set("layout", state.layout);
     applySettingsUI(); applyIframe();
+  }));
+  $$("#view-seg button").forEach((b) => b.addEventListener("click", () => {
+    if (state.adminView === b.dataset.view) return;
+    state.adminView = b.dataset.view; store.set("adminView", state.adminView);
+    applySettingsUI(); applyIframe();
+    toast(state.adminView === "control"
+      ? "Sala de control: silenciar, apagar cámaras y expulsar. Para que te vean, tocá “habilitar mi cámara/micrófono”."
+      : "Vista de sala: ves y escuchás como las demás personas.", 6000);
   }));
   $("#ns").addEventListener("change", (e) => { state.ns = e.target.value; store.set("ns", state.ns); applyIframe(); });
   $("#vq").addEventListener("change", (e) => {
     state.vq = e.target.value; store.set("vq", state.vq); applyIframe();
     if (state.vq === "audio") toast("Solo audio: no mandás ni recibís video. Ideal si la conexión no da.");
   });
-  $("#btn-leave").addEventListener("click", () => endWith("saliste de la sala"));
+  $("#btn-leave").addEventListener("click", () => {
+    if (confirm("¿Salir de la sala?")) endWith("saliste de la sala");
+  });
+
+  // hoja de opciones (celular)
+  const opts = (open) => { $("#opts").classList.toggle("open", open); $("#opts-backdrop").classList.toggle("open", open); };
+  $("#btn-opts").addEventListener("click", () => opts(!$("#opts").classList.contains("open")));
+  $("#opts-close").addEventListener("click", () => opts(false));
+  $("#opts-backdrop").addEventListener("click", () => opts(false));
+  $$("#opts select, #opts .seg button").forEach((el) => el.addEventListener(el.tagName === "SELECT" ? "change" : "click", () => {
+    if (isMobile()) setTimeout(() => opts(false), 250);
+  }));
+  $("#panel-close").addEventListener("click", () => $("#sala").classList.add("panel-closed"));
+
+  // pantalla completa: la del navegador si existe; si no (iPhone), modo inmersivo
+  const setImmersive = (on) => { $("#sala").classList.toggle("inmersivo", on); $("#exit-full").classList.toggle("hidden", !on); };
+  $("#btn-full").addEventListener("click", async () => {
+    const el = document.documentElement;
+    if (el.requestFullscreen && !document.fullscreenElement) {
+      try {
+        await el.requestFullscreen({ navigationUI: "hide" });
+        setImmersive(true);
+        return;
+      } catch { /* sigue con el modo inmersivo */ }
+    }
+    setImmersive(true);
+  });
+  $("#exit-full").addEventListener("click", () => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    setImmersive(false);
+  });
+  document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) setImmersive(false); });
   $("#toggle-panel").addEventListener("click", () => {
     $("#sala").classList.toggle("panel-closed");
     if (!$("#sala").classList.contains("panel-closed")) $("#chat-dot").classList.add("hidden");

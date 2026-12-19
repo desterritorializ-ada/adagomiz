@@ -82,30 +82,54 @@
       <span class="mode-badge" id="mode-badge">voz</span>
       <span class="badge-forced hidden" id="forced-badge">vista fijada</span>
     </div>
-    <div class="tb-center">
-      <div class="seg small" id="layout-seg" role="group" aria-label="Vista">
-        <button data-layout="grilla" class="on" title="Todas las personas">grilla</button>
-        <button data-layout="orador" title="Solo quien está hablando">quien habla</button>
-        <button data-layout="hablan" title="Todas las personas que están hablando en este momento">quienes hablan</button>
+
+    <!-- En computadora estas opciones van en la barra; en el celular, en una hoja que sube desde abajo -->
+    <div class="opts" id="opts" role="dialog" aria-label="Opciones de la sala">
+      <div class="opts-head"><span>opciones</span><button class="icon-btn" id="opts-close" aria-label="Cerrar opciones">✕</button></div>
+      <div class="opt-group admin-only">
+        <span class="opt-lbl">tu vista</span>
+        <div class="seg small" id="view-seg" role="group" aria-label="Vista de la anfitriona">
+          <button data-view="sala" class="on" title="Ver y escuchar como las demás personas">sala</button>
+          <button data-view="control" title="Silenciar, apagar cámaras, expulsar">control</button>
+        </div>
       </div>
-    </div>
-    <div class="tb-right">
-      <label class="tb-n" id="ns-wrap" title="Supresión de ruido (modo voz)">ruido
+      <div class="opt-group">
+        <span class="opt-lbl">ver</span>
+        <div class="seg small" id="layout-seg" role="group" aria-label="Vista">
+          <button data-layout="grilla" class="on" title="Todas las personas">grilla</button>
+          <button data-layout="orador" title="Solo quien está hablando">quien habla</button>
+          <button data-layout="hablan" title="Todas las personas que están hablando en este momento">quienes hablan</button>
+        </div>
+      </div>
+      <label class="opt-group" id="ns-wrap" title="Supresión de ruido (modo voz)">
+        <span class="opt-lbl">ruido</span>
         <select id="ns">
           <option value="estandar">estándar</option>
           <option value="puerta">+ puerta de ruido</option>
           <option value="apagada">sin supresión</option>
         </select>
       </label>
-      <label class="tb-n" title="Si la conexión no da, bajá el video">video
+      <label class="opt-group" title="Si la conexión no da, bajá el video">
+        <span class="opt-lbl">video</span>
         <select id="vq">
           <option value="normal">normal</option>
           <option value="liviano">liviano</option>
           <option value="audio">solo audio</option>
         </select>
       </label>
+      <a class="opt-foro" href="foro/" target="_blank" rel="noopener">foro ↗</a>
+    </div>
+    <div class="opts-backdrop" id="opts-backdrop"></div>
+
+    <div class="tb-right">
       <a class="tb-link" href="foro/" target="_blank" rel="noopener">foro ↗</a>
-      <button class="icon-btn" id="toggle-panel" title="Chat" aria-label="Abrir panel">
+      <button class="icon-btn" id="btn-full" title="Pantalla completa" aria-label="Pantalla completa">
+        <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      </button>
+      <button class="icon-btn mobile-only" id="btn-opts" title="Opciones" aria-label="Opciones">
+        <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+      </button>
+      <button class="icon-btn" id="toggle-panel" title="Chat" aria-label="Abrir chat">
         <svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg><i class="dot hidden" id="chat-dot"></i>
       </button>
       <button class="btn ghost small danger" id="btn-leave">salir</button>
@@ -123,6 +147,7 @@
     <nav class="tabs">
       <button data-tab="chat" class="on">chat</button>
       <button data-tab="admin" class="admin-only">sala <span class="lobby-badge hidden" id="lobby-badge">0</span></button>
+      <button class="panel-close mobile-only" id="panel-close" aria-label="Cerrar chat">✕</button>
     </nav>
 
     <div class="tab-body" data-body="chat">
@@ -187,6 +212,7 @@
     </div>
   </aside>
 
+  <button class="exit-full hidden" id="exit-full" aria-label="Salir de pantalla completa">✕ salir de pantalla completa</button>
   <div class="toast" id="toast" role="status"></div>
 </div>
 
