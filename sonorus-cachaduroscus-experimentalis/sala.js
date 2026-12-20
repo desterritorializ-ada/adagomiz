@@ -30,7 +30,7 @@ const state = {
   micId: store.get("micId", ""), camId: store.get("camId", ""), micLabel: "", camLabel: "",
   micOn: true, camOn: true,
   adminView: store.get("adminView", "sala"),
-  ns: store.get("ns", "estandar"), vq: store.get("vq", "normal"), layout: store.get("layout", "grilla"),
+  ns: store.get("ns", "estandar") === "apagada" ? "apagada" : "estandar", vq: store.get("vq", "normal"), layout: store.get("layout", "grilla"),
   lastUrl: "", inRoom: false,
   chatLast: 0, chatIds: new Set(), pendingFile: null, lobbySeen: new Set(),
   timers: {}, preview: null, previewMeterStop: null,
@@ -232,6 +232,7 @@ function enterRoom(r) {
 function endWith(msg) {
   stopTimers();
   state.inRoom = false;
+  clearInterval(live.refresher); live.ready = false; $("#vdo").onload = null;
   try { $("#vdo").contentWindow?.postMessage({ hangup: true }, "*"); } catch { /* */ }
   $("#vdo").src = "about:blank";
   state.lastUrl = "";
@@ -241,14 +242,21 @@ function endWith(msg) {
   show("fin");
 }
 
-// Arma el enlace de VDO.Ninja según la configuración global y las elecciones de cada persona
+// ---------------- VDO.Ninja: carga y cambios en vivo ----------------
+// Solo se recarga la sala cuando cambia algo que VDO.Ninja no puede cambiar en vivo
+// (entrar/salir de la sala de control, o la vista "solo la anfitriona").
+// La vista, la calidad de video, el modo de audio y la supresión de ruido se aplican al instante.
+
+const asDirector = () => IS_ADMIN && state.adminView === "control";
+const effectiveLayout = () => (IS_ADMIN ? state.layout : (state.settings.layout || state.layout));
+
 function buildUrl() {
   const s = state.settings, v = state.vdo;
   const parts = [];
   const add = (k, val) => parts.push(val === undefined ? k : `${k}=${encodeURIComponent(val)}`);
+  const director = asDirector();
 
-  const asDirector = IS_ADMIN && state.adminView === "control";
-  if (asDirector) add("director", v.room); else add("room", v.room);
+  if (director) add("director", v.room); else add("room", v.room);
   add("password", v.roomPassword);
   add("label", state.name);
   if (IS_ADMIN) add("push", hostStreamId());
@@ -258,8 +266,9 @@ function buildUrl() {
   add("chat", "0");          // el chat es el del panel (guarda historial y archivos)
   add("nofileshare");
   add("sss", "1");           // audio de pantalla compartida en estéreo y alta calidad
+  add("stereo", "1");        // estéreo habilitado para todas las personas (así el modo música se activa en vivo)
 
-  if (!asDirector) {
+  if (!director) {
     add("webcam"); add("ssb"); add("autostart");
     if (!IS_ADMIN) add("hands");
     const camAllowed = (IS_ADMIN || s.allowCamera) && state.vq !== "audio";
@@ -268,26 +277,19 @@ function buildUrl() {
     if (!state.micOn) add("mute");
   }
 
-  // sonido
-  if (s.audioMode === "musica") {
-    add("stereo", "1");                       // sin cancelación de eco, sin supresión, sin ganancia automática
-    add("audiobitrate", String(s.musBitrate || 192));
-  } else {
-    add("aec", "1"); add("agc", "1");
-    add("denoise", state.ns === "apagada" ? "0" : "1");
-    if (state.ns === "puerta") add("noisegate", "1");
-  }
+  // procesamiento del micrófono al entrar (después se cambia en vivo)
+  const music = s.audioMode === "musica";
+  add("aec", music ? "0" : "1");
+  add("agc", music ? "0" : "1");
+  add("denoise", music || state.ns === "apagada" ? "0" : "1");
+  add("audiobitrate", String(music ? (s.musBitrate || 192) : 64));
 
-  // video
-  if (state.vq === "liviano") { add("quality", "2"); add("maxvideobitrate", "350"); }
-  // vista
-  if (!asDirector) {
-    const layout = IS_ADMIN ? state.layout : (s.layout || state.layout);
-    if (state.vq === "audio") add("novideo");
-    else if (layout === "anfitriona" && !IS_ADMIN) add("showonly", hostStreamId());  // se sigue escuchando a todas
+  if (!director) {
+    const layout = effectiveLayout();
+    if (layout === "anfitriona" && !IS_ADMIN) add("showonly", hostStreamId());  // se sigue escuchando a todas
     if (layout === "orador") add("activespeaker", "1");
     if (layout === "hablan") add("activespeaker", "2");
-  } else if (state.vq === "audio") add("novideo");
+  }
   return v.host + (v.host.includes("?") ? "&" : "?") + parts.join("&");
 }
 
@@ -296,15 +298,99 @@ function hostStreamId() {
   return (state.vdo.room.replace(/\W/g, "") + "_anfitriona").slice(-48);
 }
 
+// lo que obliga a recargar
+function reloadKey() {
+  return JSON.stringify({
+    director: asDirector(), room: state.vdo.room,
+    soloAnfitriona: !IS_ADMIN && effectiveLayout() === "anfitriona",
+  });
+}
+
+// lo que se aplica en vivo
+function desiredLive() {
+  const s = state.settings, layout = effectiveLayout();
+  return {
+    speaker: asDirector() || layout === "anfitriona" ? null : (layout === "orador" ? 1 : layout === "hablan" ? 2 : false),
+    vq: state.vq,
+    camAllowed: IS_ADMIN || s.allowCamera,
+    music: s.audioMode === "musica",
+    ns: state.ns,
+    abr: s.audioMode === "musica" ? (s.musBitrate || 192) : 64,
+  };
+}
+
+const live = { ready: false, applied: null, key: "", refresher: null };
+
+function sendVdo(msg) {
+  const f = $("#vdo");
+  if (!state.vdo || !f.contentWindow) return;
+  f.contentWindow.postMessage(msg, new URL(state.vdo.host).origin);
+}
+
+// Vuelve a pedir el micrófono a VDO.Ninja con otro procesamiento, sin cortar la conexión
+function setMicProcessing(c) {
+  const code = `(function(c){try{
+    var t=session.streamSrc&&session.streamSrc.getAudioTracks()[0]; if(!t) return;
+    ["echoCancellation","noiseSuppression","autoGainControl"].forEach(function(k){ if(k in c) session[k]=c[k]; });
+    var nc=Object.assign({}, t.getSettings?t.getSettings():{}, c);
+    enumerateDevices().then(function(devices){
+      var tr=session.streamSrc.getAudioTracks(); var mics=getRemoteMicrophoneTracks(devices,tr);
+      if(mics){ var id=Object.keys(mics).find(function(i){return mics[i]===t}); if(id) nc.deviceId=id; }
+      activatedPreview=false; gotDevices2(devices,mics);
+      grabAudio("#audioSource3",null,{audio:nc,video:false},false,saveAudioResult,true,mics);
+    });
+  }catch(e){console.warn("sonorus audio",e)}})(${JSON.stringify(c)})`;
+  sendVdo({ function: "eval", value: code });
+}
+
+function applyLive(force = false) {
+  if (!live.ready) return;
+  const d = desiredLive(), a = live.applied || {};
+
+  if (d.speaker !== null && (force || d.speaker !== a.speaker)) sendVdo({ action: "activeSpeaker", value: d.speaker });
+
+  if (force || d.vq !== a.vq) {
+    if (d.vq === "normal") sendVdo({ bitrate: -1, lock: false });
+    if (d.vq === "liviano") sendVdo({ bitrate: 300, lock: true });
+    if (d.vq === "audio") { sendVdo({ bitrate: 0, lock: true }); sendVdo({ camera: false }); }
+    if (a.vq === "audio" && d.vq !== "audio" && state.camOn && d.camAllowed) sendVdo({ camera: true });
+  }
+  if (!d.camAllowed && (force || a.camAllowed)) sendVdo({ camera: false });
+
+  // micrófono: solo si cambió el procesamiento (en la carga ya viene bien desde el enlace)
+  if (a.music !== undefined && (d.music !== a.music || (!d.music && d.ns !== a.ns))) {
+    setMicProcessing(d.music
+      ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 2 }
+      : { echoCancellation: true, noiseSuppression: d.ns !== "apagada", autoGainControl: true, channelCount: 1 });
+  }
+  if (force || d.abr !== a.abr) sendVdo({ audiobitrate: d.abr, lock: true });
+
+  live.applied = d;
+}
+
 function applyIframe(first = false) {
+  const key = reloadKey();
+  if (!first && key === live.key) { applyLive(); return; }
+  live.key = key;
+  live.ready = false;
+  live.applied = { ...desiredLive(), vq: "normal" };  // lo que ya trae el enlace
   const url = buildUrl();
-  if (url === state.lastUrl) return;
   state.lastUrl = url;
   if (!first) {
     $("#reconnect").classList.remove("hidden");
     setTimeout(() => $("#reconnect").classList.add("hidden"), 3500);
   }
-  $("#vdo").src = url;
+  const f = $("#vdo");
+  f.onload = () => setTimeout(() => { live.ready = true; applyLive(true); }, 3000);
+  f.src = url;
+  // quienes entran después también reciben la calidad elegida
+  clearInterval(live.refresher);
+  live.refresher = setInterval(() => {
+    if (!live.ready || !live.applied) return;
+    const d = live.applied;
+    if (d.vq !== "normal") sendVdo({ bitrate: d.vq === "audio" ? 0 : 300, lock: true });
+    sendVdo({ audiobitrate: d.abr, lock: true });
+  }, 12000);
 }
 
 function applySettingsUI() {
@@ -424,9 +510,9 @@ async function adminSettings(patch) {
   try {
     const prevMode = state.settings.audioMode;
     state.settings = await api("settings", { settings: patch });
-    if (prevMode !== state.settings.audioMode) toast("Cambiando el modo de audio: la sala se reconecta unos segundos", 5000);
+    if (prevMode !== state.settings.audioMode) toast(state.settings.audioMode === "musica" ? "Modo música / jam para toda la sala: usá auriculares" : "La sala volvió a modo voz", 5000);
     applySettingsUI();
-    applyIframe();   // la sala de control también necesita el modo (el estéreo funciona si ambos lados lo tienen)
+    applyIframe();
   } catch (e) { toast(e.message); fillAdminSettings(); }
 }
 function initAdmin() {
