@@ -126,7 +126,10 @@ async function startPreview() {
     $("#join-err").textContent = "";
   } catch (e) {
     console.warn(e);
-    $("#join-err").textContent = "No pude acceder al micrófono o la cámara. Revisá los permisos del navegador.";
+    const mac = /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints === 0;
+    $("#join-err").textContent = isStandalone() && mac
+      ? "La app no tiene permiso de cámara y micrófono. En la barra de menú: Sonorus → Ajustes → Privacidad, permití Cámara y Micrófono y volvé a abrir la app. (Si la instalaste con Chrome: ícono de candado o de ajustes en la barra de la app → Cámara y Micrófono → Permitir.)"
+      : "No pude acceder al micrófono o la cámara. Revisá los permisos del navegador.";
   }
   const devs = await navigator.mediaDevices.enumerateDevices();
   fillSelect($("#pre-mic"), devs.filter((d) => d.kind === "audioinput"), state.micId, "micrófono");
